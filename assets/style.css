@@ -510,3 +510,37 @@ footer .f-in{align-items:flex-start}
 /* ---- Granice županija (Natural Earth) ---- */
 .counties{pointer-events:none}
 .county{fill:none;stroke:var(--ink);stroke-width:.5;stroke-opacity:.18}
+
+/* ---- Alat 06: godišnja simulacija ---- */
+.g-presets{margin-top:30px;align-items:flex-start}
+.g-presets .seg{flex-wrap:wrap}
+.g-grid{margin-top:20px}
+.g-grid>*{min-width:0}
+.g-grid .sim-ctrl{position:static;gap:0;padding:8px 20px}
+.g-grid .sim-ctrl details{border-bottom:1px dashed var(--line);padding:12px 0}
+.g-grid .sim-ctrl details:last-child{border:none}
+.g-grid summary{cursor:pointer;font-family:'Archivo',sans-serif;font-weight:700;font-size:14.5px}
+.g-grid .sim-ctrl .ctrl{margin-top:14px}
+.g-grid .ctrl[hidden]{display:none}
+.g-grid select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:7px 9px;width:100%}
+.g-grid .sim-ctrl .seg button{flex:1;padding:8px 6px}
+.g-grid .stat p{font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:4px}
+.g-plot{position:relative}
+.g-plot svg{width:100%;height:auto;display:block;margin-top:10px;touch-action:pan-y}
+.g-plot .ctrl{margin-top:12px}
+.g-plot .ctrl input[type=range]{width:100%}
+.g-tab{margin-top:12px}
+.g-tab summary{font:12px 'IBM Plex Mono',monospace;color:var(--muted)}
+.g-tab>div{overflow-x:auto;margin-top:10px}
+.g-tab table{border-collapse:collapse;font:11.5px 'IBM Plex Mono',monospace;color:var(--muted);width:100%}
+.g-tab th,.g-tab td{padding:5px 10px 5px 0;border-bottom:1px dashed var(--line);text-align:right;white-space:nowrap}
+.g-tab th:first-child,.g-tab td:first-child{text-align:left}
+.tip.g-tip{transform:none;white-space:nowrap;top:0;left:0;padding:8px 10px}
+.g-tip td{padding:1px 0}
+.g-tip td:last-child{text-align:right;padding-left:14px}
+.g-tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;border:1px solid var(--paper)}
+.g-grid .big-reads{grid-template-columns:repeat(4,1fr)}
+.g-grid .stat b{white-space:nowrap}
+@media (max-width:1100px){.g-grid .big-reads{grid-template-columns:repeat(2,1fr)}}
+/* SVG se na telefonu smanji na pola, pa oznake osi moraju biti veće */
+@media (max-width:640px){.g-plot .ax{font-size:16px}}

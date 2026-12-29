@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Godišnja simulacija sa stvarnim cijenama — HR·EES</title>
+<meta name="description" content="Satna simulacija hrvatskog EES-a kroz cijelu godinu, sa stvarnim cijenama CROPEX-a od 2018. do 2026.: uvoz, trošak i emisije za vlastiti miks elektrana.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="tool-page">
+<div class="backbar">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span class="sq" style="width:11px;height:11px;background:var(--kv400);display:inline-block;margin-right:9px"></span>HR·EES</a>
+    <a href="index.html#alati">← Svi alati</a>
+    <a href="index.html" style="margin-left:auto">Vodič kroz sustav</a>
+  </div>
+</div>
+<!-- ============ ALAT 06 · GODIŠNJA SIMULACIJA ============ -->
+<section id="godina" style="--acc:var(--kv220)">
+  <div class="wrap">
+    <div class="eyebrow">Alat 06 · Godišnja simulacija</div>
+    <h2>Cijela godina, sat po sat, po stvarnim cijenama</h2>
+    <p class="lead">Dispečerski simulator pokazuje jedan trenutak. Ovdje isti sustav prolazi <strong>svih 8760 sati</strong>, a uvoz i izvoz obračunavaju se po <strong>stvarnim satnim cijenama</strong> hrvatskog dan-unaprijed tržišta (CROPEX) od 2018. do 2026. Složite vlastiti miks elektrana, odaberite godinu cijena i pogledajte što ostaje na računu.</p>
+    <div class="warn" id="gErr" hidden><b>Simulacija nije učitana.</b> Nedostaju datoteke s modelom ili cijenama. Pokušajte ponovno učitati stranicu.</div>
+
+    <div class="ctrl g-presets">
+      <label>Scenarij</label>
+      <div class="seg" id="gPresets">
+        <button type="button" data-v="base">RH 2026.</button>
+        <button type="button" data-v="dry">Suha godina</button>
+        <button type="button" data-v="nekp">NEKP 2030.</button>
+        <button type="button" data-v="krsko2">Krško 2</button>
+      </div>
+    </div>
+
+    <div class="sim-grid g-grid">
+      <div class="card sim-ctrl" id="gCtrl"></div>
+      <div class="sim-out">
+        <div class="big-reads" id="gKpi"></div>
+        <div class="card supply-card g-plot" id="gWeekBox">
+          <h4>Pokrivanje potrošnje i tržišna cijena, tjedan</h4>
+          <div class="dleg" id="gLeg"></div>
+          <svg id="gWeek" viewBox="0 0 760 320" role="img" aria-label="Satna proizvodnja po izvorima i potrošnja u odabranom tjednu"></svg>
+          <svg id="gPrice" viewBox="0 0 760 150" role="img" aria-label="Satna tržišna cijena u odabranom tjednu"></svg>
+          <div class="ctrl"><label for="gWeekR">Tjedan · <b id="gWeekLbl"></b></label><input type="range" id="gWeekR" min="1" max="52" step="1"></div>
+        </div>
+        <div class="card supply-card g-plot" id="gMonthBox">
+          <h4>Mjesečna bilanca energije</h4>
+          <svg id="gMonth" viewBox="0 0 760 280" role="img" aria-label="Mjesečna proizvodnja po izvorima, vrijednosti su u tablici ispod"></svg>
+          <details class="g-tab"><summary>Prikaži kao tablicu (TWh)</summary><div id="gTable"></div></details>
+        </div>
+        <div class="card supply-card g-plot" id="gLdcBox">
+          <h4>Krivulja trajanja opterećenja</h4>
+          <svg id="gLdc" viewBox="0 0 760 260" role="img" aria-label="Opterećenje i rezidualno opterećenje poredani od najvećeg do najmanjeg"></svg>
+          <div class="dleg"><span><i style="background:var(--ink)"></i>Opterećenje</span><span><i style="background:var(--kv400)"></i>Rezidual (bez vjetra, sunca, protočnih HE i nuklearne)</span></div>
+        </div>
+        <p class="foot-note" id="gMc"></p>
+      </div>
+    </div>
+
+    <div class="note-grid">
+      <div class="card note"><h4><span>01</span>Što je stvarno, a što sintetsko</h4>
+        <p>Stvarne su cijene: satna serija HR dan-unaprijed tržišta, izvor <a href="https://www.energy-charts.info/">energy-charts.info</a>. Od 1. listopada 2025. izvorni podaci su 15-minutni, ovdje svedeni na satni prosjek. Za 29. do 31. prosinca 2026. upisana je zadnja poznata vrijednost. Potrošnja, vjetar, sunce i dotoci su sintetski profili kalibrirani na godišnje vrijednosti, nisu mjerenja HOPS-a.</p></div>
+      <div class="card note"><h4><span>02</span>Godina mijenja samo cijenu struje</h4>
+        <p>Cijene plina i CO₂ ostaju na klizačima i ne prate odabranu godinu. Zato uz cijene iz 2022. domaći plin ispada neobično povoljan i istiskuje uvoz, što se te godine nije dogodilo. Za vjerniju sliku krizne godine podignite i cijenu plina.</p></div>
+      <div class="card note"><h4><span>03</span>Usporedba vrijedi uz iste cijene</h4>
+        <p>Hrvatska je mali sudionik regionalnog tržišta, pa miks u simulaciji ne mijenja cijenu. Posljedica: ista elektrana u skupoj godini uštedi puno više nego u jeftinoj. Zato promjena scenarija zadržava odabranu godinu cijena. Vikendi u cijenama poravnati su s vikendima u potrošnji samo za 2026.</p></div>
+      <div class="card note"><h4><span>04</span>Kako se računa trošak</h4>
+        <p>Varijabilnom trošku dodaje se godišnji dio investicije (WACC 7 %) i fiksni troškovi pogona. Sve elektrane računaju se kao nove, i one odavno otplaćene, pa je ukupni iznos precijenjen i služi za usporedbu scenarija. Nova nuklearna: 10 900 €/kW. Trošak mreže nije uključen.</p></div>
+      <div class="card note"><h4><span>05</span>Kako se slaže vozni red</h4>
+        <p>Nuklearna, biomasa, protočne HE, vjetar i sunce rade prvi. Akumulacijske HE režu vrh unutar mjesečnog budžeta vode. Ostatak pokrivaju uvoz, plin i ugljen, redom po trošku u tom satu. Reverzibilne HE i baterije nisu u modelu.</p></div>
+    </div>
+  </div>
+</section>
+<div class="tip g-tip" id="gTip" aria-hidden="true"></div>
+<footer>
+  <div class="wrap f-in">
+    <div>
+      <span class="mono" style="font-weight:600">HR·EES — interaktivni vodič</span><br>
+      Edukativni prikaz hrvatskog elektroenergetskog sustava. Cijene: CROPEX preko energy-charts.info, 2018. do 2026.
+    </div>
+    <div class="mono">400 kV ■ 220 kV ■ 110 kV<br>f₀ = 50 Hz · sinkrono područje kontinentalne Europe</div>
+  </div>
+</footer>
+<script src="assets/app.js"></script>
+<script src="assets/godina/price-data.js"></script>
+<script src="assets/godina/model.js"></script>
+<script src="assets/godina/godina.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # HR·EES
 
-Interaktivni vodič kroz hrvatski elektroenergetski sustav. Pet alata i hub
+Interaktivni vodič kroz hrvatski elektroenergetski sustav. Šest alata i hub
 stranica, na hrvatskom, namijenjeni obrazovanoj publici koja nije nužno
 struka.
 
@@ -14,7 +14,9 @@ Objavljeno na [wonderingneutron.space/alati/](https://wonderingneutron.space/ala
 | `alat-simulator.html` | merit order: tko postavlja cijenu |
 | `alat-scenariji.html` | scenariji i njihove posljedice |
 | `alat-frekvencija.html` | frekvencijski odziv na ispad bloka |
-| `assets/app.js` | sva logika i podaci |
+| `alat-godina.html` | cijela godina po satima, sa stvarnim cijenama CROPEX-a |
+| `assets/app.js` | logika i podaci (osim godišnje simulacije) |
+| `assets/godina/` | godišnja simulacija: model, cijene, sučelje |
 | `assets/style.css` | cijeli dizajn sustav |
 
 ## Pokretanje
@@ -36,6 +38,12 @@ Kapaciteti i lokacije elektrana, krivulje opterećenja i troškovi ugrađeni su 
 2024. i 2025.; popis elektrana slijedi HEP-ovu tablicu proizvodnih postrojenja
 i MINGO registar OIE. Granični troškovi u simulatorima su ilustrativni i
 označeni kao takvi u samom alatu.
+
+Godišnja simulacija koristi satne cijene HR dan-unaprijed tržišta 2018.–2026.
+(energy-charts.info). `assets/godina/model.js` i `price-data.js` prepisani su
+neizmijenjeni iz paketa EES-RH v1.2: nova verzija ugrađuje se prepisivanjem tih
+dviju datoteka. Kraj 2026. (29.–31. 12.) popunjen je zadnjom poznatom cijenom i
+treba ga zamijeniti kad podaci izađu.
 
 Traka stanja na naslovnici čita `podaci.json` koji svakih sat vremena osvježava
 GitHub Action (`dohvati.py`) iz ENTSO-E Transparency Platforme. Podaci se
