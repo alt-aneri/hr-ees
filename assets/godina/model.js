@@ -18,16 +18,6 @@ function monthOfHour() {
 }
 const MOH = monthOfHour();
 
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /* ---------- Financije: anualizirani fiksni troškovi ----------
    CAPEX €/kW, fiksni O&M €/kW·god, vijek godina. Anualizacija CRF-om uz WACC.
    Nuklearna kalibrirana na zadanih ~12 mlrd € za 1100 MW → ~10 900 €/kW.
@@ -53,12 +43,84 @@ function annualFixedCost(p) {
   return tot; // €/god
 }
 
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- Oblik tržišne cijene kroz dan (cjenovni režimi) ----------
+   Faktor prema godišnjem prosjeku, po satu 0-23; mktPrice zadaje razinu,
+   režim zadaje oblik. 2023/2024/2025 su IZMJERENI oblici iz HR day-ahead
+   cijena (ENTSO-E/CROPEX niz; 15-min podaci 2025. usrednjeni na sat).
+
+   Zašto tablica, a ne funkcija domaćeg opterećenja: HR je cjenovni
+   primatelj — cijenu uvozi zajedno sa strujom, a podnevni pad dolazi od
+   solara regije (DE ~100 GW, IT ~35 GW), ne od domaćeg opterećenja. Stara
+   formula price = f(opterećenja) davala je OBRNUT dnevni oblik (podne
+   najskuplje umjesto najjeftinije; korelacija profila sa stvarnim 0,30,
+   s tablicom 0,97 izvan uzorka).
+
+   Oblik se ubrzano produbljuje (faktor u 13 h: 1,03 u 2018. → 0,79 u
+   2023. → 0,66 u 2024. → 0,57 u 2025.), pa je režim namjerno KONTROLA,
+   ne konstanta — nijedna fiksna tablica ne stari dobro. Tablice osvježiti
+   kad stigne nova godina podataka.
+
+   2030-ice su PROJEKCIJE, ne mjerenja:
+   - "sporo" = pojačanje obrasca 2025. (k=2,5): pohrana kasni za OIE
+     (Enervis 2025-30: 390 GW OIE vs 93 GW pohrane), podne ide u
+     negativno — u skladu s trendom negativnih satnih cijena u HR
+     (23 h u 2018. → 194 h u 2024. → 257 h u 2025., 97 % podnevnih).
+   - "brzo" = asimetrično: baterije kupuju podne pa dižu dno (jedini
+     konsenzusni učinak pohrane u literaturi) i blago ravnaju večernji
+     vrh; dno ipak dublje nego 2025. jer solar i dalje raste. */
+const PRICE_REGIMES = {
+  2023: [
+    0.890, 0.816, 0.776, 0.738, 0.762, 0.854, 1.029, 1.168,
+    1.168, 1.053, 0.931, 0.868, 0.827, 0.789, 0.808, 0.922,
+    1.049, 1.190, 1.330, 1.442, 1.369, 1.197, 1.079, 0.944,
+  ],
+  2024: [
+    0.877, 0.801, 0.758, 0.737, 0.748, 0.834, 1.014, 1.158,
+    1.089, 0.911, 0.771, 0.707, 0.667, 0.656, 0.710, 0.877,
+    1.078, 1.284, 1.527, 1.776, 1.667, 1.315, 1.095, 0.943,
+  ],
+  2025: [
+    0.955, 0.890, 0.859, 0.844, 0.865, 0.955, 1.112, 1.217,
+    1.104, 0.900, 0.729, 0.636, 0.587, 0.571, 0.639, 0.804,
+    1.046, 1.256, 1.449, 1.611, 1.570, 1.273, 1.130, 0.997,
+  ],
+  '2030sporo': [
+    0.886, 0.725, 0.648, 0.610, 0.662, 0.887, 1.281, 1.544,
+    1.261, 0.750, 0.323, 0.091, -0.034, -0.071, 0.097, 0.511,
+    1.115, 1.639, 2.123, 2.529, 2.426, 1.682, 1.325, 0.993,
+  ],
+  '2030brzo': [
+    0.985, 0.919, 0.887, 0.871, 0.892, 0.985, 1.148, 1.256,
+    1.140, 0.913, 0.711, 0.600, 0.541, 0.523, 0.603, 0.800,
+    1.087, 1.243, 1.403, 1.537, 1.503, 1.257, 1.166, 1.029,
+  ],
+};
+
 /* ---------- Krivulja opterećenja ---------- */
-// sezonski faktori (siječanj..prosinac): zimski vrh, sekundarni ljetni (klimatizacija)
-const SEAS_LOAD = [1.19,1.14,1.04,0.95,0.90,0.97,1.06,1.05,0.93,0.96,1.07,1.17];
-// dnevni profili (0-23h): zimski (večernji vrh) i ljetni (podnevni)
-const DIU_W = [0.78,0.74,0.72,0.71,0.72,0.78,0.90,1.02,1.08,1.10,1.10,1.09,1.06,1.03,1.02,1.04,1.10,1.20,1.24,1.22,1.15,1.05,0.94,0.84];
-const DIU_S = [0.76,0.72,0.70,0.69,0.70,0.74,0.85,0.98,1.06,1.12,1.16,1.18,1.18,1.16,1.13,1.10,1.08,1.06,1.05,1.05,1.03,0.96,0.88,0.80];
+/* Sezonski faktori potrošnje (siječanj..prosinac). Izmjereno: ENTSO-E
+   satno opterećenje HR, prosjek 2024.+2025. Ranija sintetska pretpostavka
+   precjenjivala je zimu (1,19 vs stvarnih 1,09) i podcjenjivala ljeto
+   (1,06 vs 1,12) — hrvatski ljetni vrh je turistički, ne samo klimatizacijski. */
+const SEAS_LOAD = [1.09,1.05,0.96,0.88,0.85,0.97,1.12,1.07,0.95,0.93,1.02,1.11];
+/* Dnevni profili potrošnje (0-23 h, lokalno vrijeme), izmjereno iz ENTSO-E
+   za HR, prosjek 2024.+2025.: zima = prosinac/siječanj/veljača, ljeto =
+   lipanj/srpanj/kolovoz.
+
+   Ranija sintetika za LJETO imala je vrh u podne (1,18 u 11-12 h). Stvarni
+   ljetni vrh je VEČERNJI (1,20 u 20 h), a minimum ujutro (0,75 u 4 h) —
+   potvrđeno i neovisnim internim podacima. Odstupanje je išlo do 0,25. */
+const DIU_W = [0.83,0.77,0.74,0.73,0.74,0.80,0.94,1.04,1.10,1.11,1.10,1.10,1.08,1.05,1.03,1.04,1.09,1.15,1.17,1.17,1.15,1.11,1.03,0.93];
+const DIU_S = [0.90,0.82,0.78,0.76,0.75,0.76,0.84,0.93,0.98,1.01,1.02,1.06,1.08,1.08,1.07,1.07,1.08,1.12,1.16,1.19,1.20,1.19,1.13,1.01];
 
 function buildLoad(p, rnd) {
   const raw = new Array(H);
@@ -82,7 +144,18 @@ function buildLoad(p, rnd) {
 }
 
 /* ---------- Sunce ---------- */
-const CLOUD_M = [0.55,0.62,0.72,0.80,0.88,0.95,1.00,0.97,0.85,0.70,0.55,0.50];
+/* Mjesečna korekcija sunca. Izvedeno iz ENTSO-E proizvodnje 2025., podijeljeno
+   modelovom baseline sinusoidom (duljina dana) i korigirano za rast kapaciteta
+   (mjesečni kumulativni maksimum kao proxy instalirane snage).
+
+   Obuhvaća i naoblaku i sezonsku visinu sunca, koju sinusoida ne vidi — zato
+   je zimska vrijednost puno niža nego u ranijoj pretpostavci (0,19 vs 0,55).
+   Utječe SAMO na raspodjelu kroz godinu; ukupnu proizvodnju i dalje normira
+   pvCF, pa nesigurnost proxyja ne pomiče godišnji zbroj.
+
+   Oprez: ENTSO-E vidi uglavnom prijenosnu mrežu — krovni solari (oko 1,1 GW
+   od ukupno ~1,25 GW) nisu u podacima, pa su RAZINE neupotrebljive; oblik jest. */
+const CLOUD_M = [0.19,0.29,0.44,0.58,0.80,1.00,0.96,0.70,0.50,0.36,0.20,0.17];
 function buildSolar(p, rnd) {
   const out = new Array(H).fill(0);
   let h = 0, sum = 0;
@@ -109,7 +182,10 @@ function buildSolar(p, rnd) {
 }
 
 /* ---------- Vjetar (AR(1) uz zimsku pristranost — bura) ---------- */
-const SEAS_WIND = [1.30,1.25,1.15,1.00,0.85,0.75,0.72,0.75,0.90,1.05,1.20,1.32];
+/* Sezonski faktori vjetra, izmjereno iz ENTSO-E (HR), prosjek 2024.+2025.
+   Zimski maksimum (bura) potvrđen, ali međugodišnja varijacija je velika
+   (rujan: 1,17 u 2024. vs 0,58 u 2025.) — dvogodišnji prosjek je kompromis. */
+const SEAS_WIND = [1.29,0.97,1.19,1.05,0.85,0.67,0.83,0.83,0.88,1.02,1.27,1.15];
 function buildWind(p, rnd) {
   const out = new Array(H);
   let x = 0, sum = 0;
@@ -127,7 +203,11 @@ function buildWind(p, rnd) {
 }
 
 /* ---------- Hidrologija (dotoci): proljetni maksimum, kasnoljetni minimum ---------- */
-const SEAS_HYD = [0.95,1.00,1.25,1.40,1.30,1.05,0.75,0.60,0.65,0.90,1.10,1.05];
+/* Sezonski faktori dotoka (protočne HE), izmjereno iz ENTSO-E (HR),
+   prosjek 2024.+2025. Proljetni vrh je stvaran, ali blaži i pomaknut na
+   svibanj; ljeto i jesen nisu tako suhi kao što je model pretpostavljao
+   (kolovoz 0,71 vs 0,60), a prosinac je znatno slabiji (0,72 vs 1,05). */
+const SEAS_HYD = [1.03,0.91,1.15,1.16,1.27,1.23,0.97,0.71,0.90,1.05,0.90,0.72];
 
 function buildRoR(p, rnd) {
   const out = new Array(H);
@@ -213,22 +293,16 @@ function dispatchAccHydro(residual, p) {
   return { gen, spill };
 }
 
-/* ---------- Tržišna cijena: povijesna serija ili sintetski fallback ----------
-   Povijesne satne serije (PRICES[godina] → Float64Array/Array duljine 8760,
-   resampled iz 15-min na satne prosjeke od listopada 2025 nadalje) ubrizgavaju
-   se izvana preko globalnog PRICES objekta (price-data.js). Ako serija za
-   odabranu godinu ne postoji, pada natrag na sintetsku formulu moduliranu
-   opterećenjem — korisno za hipotetske/buduće scenarije izvan 2018-2026. */
-function buildPrice(p, load, loadMin, loadMax) {
+/* ---------- Tržišna cijena ----------
+   'historical': stvarna satna serija PRICES[godina] (price-data.js, 8760 h).
+   'synthetic', ili godina bez serije: razina iz mktPrice, dnevni oblik iz
+   odabranog cjenovnog režima. */
+function buildPrice(p) {
   const series = (typeof PRICES !== 'undefined') ? PRICES[p.priceYear] : null;
-  if (p.priceMode === 'historical' && series && series.length === H) {
-    return series;
-  }
+  if (p.priceMode === 'historical' && series && series.length === H) return series;
+  const shape = PRICE_REGIMES[p.priceRegime] || PRICE_REGIMES[2025];
   const price = new Array(H);
-  for (let i = 0; i < H; i++) {
-    const ln = (load[i] - loadMin) / (loadMax - loadMin);
-    price[i] = p.mktPrice * (0.70 + 0.60 * ln);
-  }
+  for (let i = 0; i < H; i++) price[i] = p.mktPrice * shape[i % 24];
   return price;
 }
 
@@ -252,12 +326,12 @@ function simulate(p) {
   const mcGas = p.gasFuel / p.gasEff + (0.202 / p.gasEff) * p.co2Price + 2;
   const mcCoal = p.coalFuel / p.coalEff + (0.341 / p.coalEff) * p.co2Price + 3;
   const efGas = 0.202 / p.gasEff, efCoal = 0.341 / p.coalEff; // tCO2/MWh_e
-  const loadMax = Math.max(...load), loadMin = Math.min(...load);
+  const loadMax = Math.max(...load);
 
   const gas = new Array(H).fill(0), coal = new Array(H).fill(0);
   const imp = new Array(H).fill(0), exp_ = new Array(H).fill(0);
   const ens = new Array(H).fill(0), curt = new Array(H).fill(0);
-  const price = buildPrice(p, load, loadMin, loadMax);
+  const price = buildPrice(p);
 
   let cost = 0;
   for (let i = 0; i < H; i++) {
@@ -277,8 +351,12 @@ function simulate(p) {
       if (r > 1e-9) ens[i] = r;
     } else if (r < -1e-9) {
       const surplus = -r;
-      exp_[i] = Math.min(surplus, p.ntcMW);
-      cost -= exp_[i] * price[i] * 0.85;          // izvozni prihod (85 % tržišne cijene)
+      // uz negativnu cijenu izvoz bi PLAĆAO preuzimanje — racionalno je
+      // zaustaviti OIE (besplatno), pa se tada ne izvozi
+      if (price[i] > 0) {
+        exp_[i] = Math.min(surplus, p.ntcMW);
+        cost -= exp_[i] * price[i] * 0.85;        // izvozni prihod (85 % tržišne cijene)
+      }
       curt[i] = surplus - exp_[i];
     }
   }
@@ -287,13 +365,18 @@ function simulate(p) {
   const mcNuc = 10, mcHyd = 3, mcRes = 1, mcBio = 55;
   let eNuc = 0, eBio = 0, eRor = 0, eAcc = 0, eW = 0, ePv = 0, eGas = 0, eCoal = 0,
       eImp = 0, eExp = 0, eEns = 0, eCurt = 0, ensH = 0, maxImp = 0;
+  // capture: proizvodnjom ponderirana cijena po izvoru (VALCOE logika —
+  // vrijedi ono ŠTO proizvedeš u satima KAD proizvodiš)
+  let capPvN = 0, capWN = 0, capLN = 0;
   for (let i = 0; i < H; i++) {
     eNuc += nuc[i]; eBio += bio[i]; eRor += ror[i]; eAcc += acc.gen[i]; eW += wind[i]; ePv += pv[i];
     eGas += gas[i]; eCoal += coal[i]; eImp += imp[i]; eExp += exp_[i];
     eEns += ens[i]; eCurt += curt[i];
+    capPvN += pv[i] * price[i]; capWN += wind[i] * price[i]; capLN += load[i] * price[i];
     if (ens[i] > 1e-6) ensH++;
     if (imp[i] > maxImp) maxImp = imp[i];
   }
+  const rawPv = ePv, rawW = eW;
   // OIE višak umanjuje stvarnu proizvodnju vjetra/sunca proporcionalno
   const resGen = eW + ePv;
   const cw = resGen > 0 ? eCurt * (eW / resGen) : 0;
@@ -325,7 +408,14 @@ function simulate(p) {
       spillGWh: acc.spill / 1e3,
       maxImportMW: maxImp,
       mcGas, mcCoal,
-      avgPrice: price.reduce((a,b)=>a+b,0) / H,
+      avgPrice: price.reduce((a, b) => a + b, 0) / H,
+      capture: {
+        avg: capLN / demand,
+        pv: rawPv > 0 ? capPvN / rawPv : 0,
+        pvPct: rawPv > 0 ? 100 * (capPvN / rawPv) / (capLN / demand) : 0,
+        wind: rawW > 0 ? capWN / rawW : 0,
+        windPct: rawW > 0 ? 100 * (capWN / rawW) / (capLN / demand) : 0,
+      },
     },
   };
 }
@@ -333,7 +423,10 @@ function simulate(p) {
 const DEFAULTS = {
   demandTWh: 18.5,
   nucMW: 348, nucAvail: 90,
-  rorMW: 850, accMW: 1350, hydrology: 100,
+  // rorMW: zbroj stvarnih protočnih HE (Varaždin, Čakovec, Dubrava, Rijeka,
+  // Gojak, Lešće, Miljacka, Golubić, Jaruga, Ozalj, Zavrelje + male) ≈ 430 MW.
+  // Ranijih 850 MW davalo je 2,8 TWh godišnje, dok ENTSO-E mjeri 1,4-1,8.
+  rorMW: 430, accMW: 1350, hydrology: 100,
   windMW: 1300, windCF: 0.26,
   pvMW: 1100, pvCF: 0.135,
   gasMW: 800, gasEff: 0.50, gasFuel: 35,
@@ -341,9 +434,10 @@ const DEFAULTS = {
   bioMW: 6,                                   // BE-TO Osijek 3 MW + BE-TO Sisak 3 MW
   co2Price: 75,
   ntcMW: 2500, mktPrice: 90,
+  priceRegime: '2025',
+  priceMode: 'historical', priceYear: '2026',
   accStrategy: 'peak',
   weatherYear: 1,
-  priceMode: 'historical', priceYear: '2026',
 };
 
-if (typeof module !== 'undefined') module.exports = { simulate, DEFAULTS, FIN, WACC, annualFixedCost };
+if (typeof module !== 'undefined') module.exports = { simulate, DEFAULTS, FIN, WACC, annualFixedCost, PRICE_REGIMES };

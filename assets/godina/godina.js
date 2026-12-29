@@ -1,8 +1,9 @@
 /* ============================================================
    ALAT 06 · GODIŠNJA SIMULACIJA — sučelje
 
-   Jezgra (model.js) i cijene (price-data.js) stižu iz paketa EES-RH i ovdje
-   se NE mijenjaju: nova verzija ugrađuje se prepisivanjem te dvije datoteke.
+   Jezgra (model.js) spaja kalibrirani model s /simulator/ (profili izmjereni
+   iz ENTSO-E) i satne cijene iz paketa EES-RH v1.2 (price-data.js). NE
+   prepisivati je jezgrom iz tog paketa: ona nema kalibraciju.
    Popis godina čita se iz PRICES, pa nova godina ne traži izmjenu sučelja.
 
    Pomoćne funkcije ($, $$, svgEl, fmt) dolaze iz app.js, koji se učitava prije.
@@ -81,7 +82,11 @@
     'Tržište i razmjena':
       '<div class="ctrl"><label>Izvor cijene</label>' + seg('gMode', [['historical', 'Povijesna'], ['synthetic', 'Sintetska']]) + '</div>' +
       '<div class="ctrl" id="row-year"><label for="gYear">Godina cijena</label><select id="gYear">' +
-      Object.keys(PRICES).sort().reverse().map(y => '<option value="' + y + '">' + y + '.</option>').join('') + '</select></div>',
+      Object.keys(PRICES).sort().reverse().map(y => '<option value="' + y + '">' + y + '.</option>').join('') + '</select></div>' +
+      '<div class="ctrl" id="row-regime"><label for="gRegime">Oblik dana</label><select id="gRegime">' +
+      [['2023', '2023., mjereno'], ['2024', '2024., mjereno'], ['2025', '2025., mjereno'],
+        ['2030sporo', '2030., pohrana kasni (projekcija)'], ['2030brzo', '2030., pohrana sustiže (projekcija)']]
+        .map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select></div>',
     'Potrošnja':
       '<div class="ctrl"><label for="gWeather">Vremenske prilike</label><select id="gWeather">' +
       ['A', 'B', 'C', 'D', 'E'].map((n, i) => '<option value="' + (i + 1) + '">sintetska godina ' + n + '</option>').join('') + '</select></div>',
@@ -99,12 +104,14 @@
   function sync() {
     for (const id in PAR) { $('#g-' + id).value = state[id]; showVal(id); }
     $('#gYear').value = state.priceYear;
+    $('#gRegime').value = state.priceRegime;
     $('#gWeather').value = state.weatherYear;
     markSeg('gMode', state.priceMode);
     markSeg('gAcc', state.accStrategy);
     const hist = state.priceMode === 'historical';
     $('#row-year').hidden = !hist;
     $('#row-mktPrice').hidden = hist;
+    $('#row-regime').hidden = hist;
   }
 
   let deb;
@@ -117,13 +124,14 @@
   for (const id in PAR) $('#g-' + id).addEventListener('input', e => { state[id] = +e.target.value; showVal(id); queue(); });
   // godina cijena i vremenske prilike su okruženje, ne scenarij: ne gase odabrani scenarij
   $('#gYear').addEventListener('change', e => { state.priceYear = e.target.value; run(); });
+  $('#gRegime').addEventListener('change', e => { state.priceRegime = e.target.value; run(); });
   $('#gWeather').addEventListener('change', e => { state.weatherYear = +e.target.value; run(); });
   $$('#gMode button').forEach(b => b.addEventListener('click', () => { state.priceMode = b.dataset.v; sync(); run(); }));
   $$('#gAcc button').forEach(b => b.addEventListener('click', () => { state.accStrategy = b.dataset.v; sync(); queue(); }));
   $$('#gPresets button').forEach(b => b.addEventListener('click', () => {
     // scenariji su usporedivi samo uz iste cijene i vrijeme, pa njih ne diramo
-    const { priceYear, priceMode, weatherYear } = state;
-    Object.assign(state, DEFAULTS, { priceYear, priceMode, weatherYear }, PRESETS[b.dataset.v]);
+    const { priceYear, priceMode, priceRegime, weatherYear } = state;
+    Object.assign(state, DEFAULTS, { priceYear, priceMode, priceRegime, weatherYear }, PRESETS[b.dataset.v]);
     clearTimeout(deb);
     markSeg('gPresets', b.dataset.v);
     sync(); run();
@@ -141,6 +149,7 @@
       ['Ukupni trošak', fmt(k.costMEur), 'mil. €', 'uz fiksnih ' + fmt(k.costFixMEur) + ' mil. € · ' + fmt(k.avgCost) + ' €/MWh'],
       ['Emisije CO₂', fmt(k.co2Mt, 2), 'Mt', 'plin ' + fmt(m.gas, 1) + ' TWh · ugljen ' + fmt(m.coal, 1) + ' TWh'],
       ['OIE + hidro', fmt(oie / k.demandTWh * 100), '%', fmt(oie, 1) + ' od ' + fmt(k.demandTWh, 1) + ' TWh'],
+      ['Vrijednost sunca', fmt(k.capture.pvPct), '%', fmt(k.capture.pv) + ' €/MWh uz prosjek potrošnje ' + fmt(k.capture.avg) + ' · vjetar ' + fmt(k.capture.windPct) + ' %'],
       ['Nepokriveno', fmt(k.ensGWh, 1), 'GWh', k.ensHours ? '⚠ manjak u ' + fmt(k.ensHours) + ' h' : 'potrošnja pokrivena svih 8760 h']
     ].map(c => '<div class="card stat"><small>' + c[0] + '</small><b>' + c[1] + ' <u>' + c[2] + '</u></b><p>' + c[3] + '</p></div>').join('');
     $('#gMc').textContent = 'Granični trošak uz odabrane cijene goriva i CO₂: plin ' + fmt(k.mcGas) + ' €/MWh, ugljen ' + fmt(k.mcCoal) + ' €/MWh.';

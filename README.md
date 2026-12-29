@@ -40,10 +40,12 @@ i MINGO registar OIE. Granični troškovi u simulatorima su ilustrativni i
 označeni kao takvi u samom alatu.
 
 Godišnja simulacija koristi satne cijene HR dan-unaprijed tržišta 2018.–2026.
-(energy-charts.info). `assets/godina/model.js` i `price-data.js` prepisani su
-neizmijenjeni iz paketa EES-RH v1.2: nova verzija ugrađuje se prepisivanjem tih
-dviju datoteka. Kraj 2026. (29.–31. 12.) popunjen je zadnjom poznatom cijenom i
-treba ga zamijeniti kad podaci izađu.
+(energy-charts.info), u `assets/godina/price-data.js` iz paketa EES-RH v1.2.
+Jezgra `model.js` nastala je iz kalibriranog modela koji je dosad stajao u
+Ghost temi (`assets/ees/`, profili iz ENTSO-E) uz dodane povijesne cijene. Ne
+zamjenjivati je jezgrom iz paketa v1.2: ona još ima stare, nekalibrirane
+profile. Kraj 2026. (29.–31. 12.) popunjen je zadnjom poznatom cijenom i treba
+ga zamijeniti kad podaci izađu.
 
 Traka stanja na naslovnici čita `podaci.json` koji svakih sat vremena osvježava
 GitHub Action (`dohvati.py`) iz ENTSO-E Transparency Platforme. Podaci se
