@@ -1,42 +1,42 @@
 {
- "osvjezeno": "2026-12-30T01:57:09+00:00",
+ "osvjezeno": "2026-12-30T09:35:00+00:00",
  "izvor": "ENTSO-E Transparency Platform",
  "zona": "10YHR-HEP------M",
- "opterecenje_mw": 1754,
- "opterecenje_vrijeme": "2026-12-30T01:30:00+00:00",
- "cijena_eur_mwh": 87.42,
+ "opterecenje_mw": 2495,
+ "opterecenje_vrijeme": "2026-12-30T09:00:00+00:00",
+ "cijena_eur_mwh": 101.23,
  "razmjena_mw": {
-  "SI": 485,
-  "HU": 1103,
-  "BA": -780,
-  "RS": -513
+  "SI": 742,
+  "HU": 1031,
+  "BA": -833,
+  "RS": -422
  },
- "neto_razmjena_mw": 295,
+ "neto_razmjena_mw": 518,
  "presjek": {
-  "vrijeme": "2026-12-29T17:45:00+00:00",
-  "opterecenje_mw": 2730,
-  "proizvodnja_ukupno_mw": 2148,
+  "vrijeme": "2026-12-30T01:30:00+00:00",
+  "opterecenje_mw": 1761,
+  "proizvodnja_ukupno_mw": 1357,
   "proizvodnja_mw": {
-   "akumulacijska HE": 784,
-   "plin": 510,
-   "reverzibilna HE": 260,
-   "kameni ugljen": 196,
-   "protočna HE": 175,
-   "vjetar (kopno)": 91,
-   "biomasa": 67,
-   "ostali obnovljivi": 33,
-   "pohrana": 20,
-   "otpad": 8,
-   "sunce": 2,
+   "plin": 462,
+   "akumulacijska HE": 326,
+   "kameni ugljen": 202,
+   "vjetar (kopno)": 148,
+   "protočna HE": 103,
+   "biomasa": 68,
+   "ostali obnovljivi": 32,
+   "reverzibilna HE": 7,
+   "otpad": 7,
+   "pohrana": 0,
    "loživo ulje": 0,
-   "geotermalna": 0
+   "geotermalna": 0,
+   "sunce": 0
   },
   "razmjena_mw": {
-   "SI": 872,
-   "HU": 780,
-   "BA": -605,
-   "RS": -361
+   "SI": 487,
+   "HU": 1108,
+   "BA": -704,
+   "RS": -463
   },
-  "neto_razmjena_mw": 686
+  "neto_razmjena_mw": 428
  }
 }
